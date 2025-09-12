@@ -1,0 +1,13 @@
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.exe
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.deps.json
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.runtimeconfig.json
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.runtimeconfig.dev.json
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.dll
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\NetworkScanner.pdb
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.csprojAssemblyReference.cache
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.AssemblyInfoInputs.cache
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.AssemblyInfo.cs
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.dll
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.pdb
+D:\New folder\NetworkScanner\bin\Debug\netcoreapp3.1\Newtonsoft.Json.dll
+D:\New folder\NetworkScanner\obj\Debug\netcoreapp3.1\NetworkScanner.csproj.CopyComplete
