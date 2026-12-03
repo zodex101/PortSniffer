@@ -1,52 +1,80 @@
-﻿using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Net.Sockets;
-using System.Threading.Tasks;
+
+namespace NetworkScanner;
 
 public class PortScanner
 {
-    public async Task<List<int>> ScanPortsAsync(string host, int startPort, int endPort)
+    private readonly int _maxConcurrency;
+    private readonly int _timeoutMs;
+
+    public PortScanner(int maxConcurrency = 200, int timeoutMs = 1000)
     {
-        List<int> openPorts = new List<int>();
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxConcurrency, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeoutMs, 1);
+
+        _maxConcurrency = maxConcurrency;
+        _timeoutMs = timeoutMs;
+    }
+
+    /// <summary>Scans an inclusive port range, up to maxConcurrency ports at a time.</summary>
+    public async Task<List<int>> ScanPortsAsync(
+        string host, int startPort, int endPort, CancellationToken cancellationToken = default)
+    {
+        if (startPort < 1 || endPort > 65535 || startPort > endPort)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startPort), "Ports must be 1-65535 and startPort <= endPort.");
+        }
+
+        var openPorts = new ConcurrentBag<int>();
+        using var gate = new SemaphoreSlim(_maxConcurrency);
+        var tasks = new List<Task>();
 
         for (int port = startPort; port <= endPort; port++)
         {
-            bool isOpen = await CheckPortAsync(host, port);
-            if (isOpen)
+            await gate.WaitAsync(cancellationToken);
+            int current = port;
+
+            tasks.Add(Task.Run(async () =>
             {
-                openPorts.Add(port);
-                Console.WriteLine($"Port {port} is open.");
-            }
+                try
+                {
+                    if (await CheckPortAsync(host, current, cancellationToken))
+                    {
+                        openPorts.Add(current);
+                        Console.WriteLine($"Port {current} is open.");
+                    }
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }, CancellationToken.None));
         }
 
-        return openPorts;
+        await Task.WhenAll(tasks);
+        return openPorts.OrderBy(p => p).ToList();
     }
 
-
-    // Check if a port is open by trying to connect to it
-    private async Task<bool> CheckPortAsync(string host, int port)
+    // A port is open if a TCP connection succeeds before the timeout.
+    private async Task<bool> CheckPortAsync(string host, int port, CancellationToken cancellationToken)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_timeoutMs);
+
+        using var client = new TcpClient();
         try
         {
-            using (var client = new TcpClient())
-            {
-                var connectTask = client.ConnectAsync(host, port);
-                var timeoutTask = Task.Delay(1000); // 1 second timeout
-
-                var completedTask = await Task.WhenAny(connectTask, timeoutTask);
-
-                if (completedTask == connectTask && client.Connected)
-                {
-                    return true;
-                }
-            }
+            await client.ConnectAsync(host, port, timeout.Token);
+            return client.Connected;
         }
-        catch
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // You can log the error if needed
+            return false; // timed out (filtered or dropped)
         }
-
-        return false;
+        catch (SocketException)
+        {
+            return false; // refused or unreachable (closed)
+        }
     }
-
 }
